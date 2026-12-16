@@ -1,9 +1,14 @@
+# Homerito's Pingos
+
+E-commerce a medida para Homerito's Pingos (Zacatecas, México).
+
+Stack: Rust + Dioxus fullstack + MongoDB.
+
+Estado: cimientos; requisitos pendientes de levantamiento.
+
 ## AI tooling
 
-This repository is worked with **Pi + Gentle-AI** (ODD for everyday work, RDD for review). Agent skills are installed globally in Pi from upstream, never vendored here:
-
-    pi install git:github.com/cloudflare/security-audit-skill
-    pi install git:github.com/DietrichGebert/ponytail
+This repository is worked with **OpenCode** (ODD for everyday work, subagents for exploration and review). Agent skills are installed globally, never vendored here. Durable decisions live in the Obsidian vault and the backlog lives in dotpm (project `💻 Netrun`, task `fq9tb7tmmxbj177s`).
 
 Commit convention: conventional commits, one imperative line under ~72 chars, one logical change per commit, no AI attribution.
 
