@@ -84,3 +84,6 @@ id_ecdsa
 credentials
 secrets/
 *.secret
+
+# Cargo.lock de aplicaciones (build reproducible)
+!Cargo.lock

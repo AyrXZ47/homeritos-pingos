@@ -1,21 +1,112 @@
 # Homerito's Pingos
 
-E-commerce a medida para Homerito's Pingos (Zacatecas, México).
+Tienda en línea para **Homerito's Pingos**, atelier familiar de ropones de
+bautizo, ropa de ceremonia y Niño Dios hecho a mano en Loreto, Zacatecas.
 
-Stack: Rust + Dioxus fullstack + MongoDB.
+El frontend es una SPA en **Dioxus 0.7 (Rust → WASM)** mobile-first. Toda la
+operación (catálogo, carrito, pedidos, Stripe, correos, panel admin) vive en
+[`ecommerce-core`](https://github.com/AyrXZ47/ecommerce-core), el núcleo
+reutilizable para los siguientes clientes.
 
-Estado: cimientos; requisitos pendientes de levantamiento.
+## Vistas
+
+| Portada móvil | Portada escritorio |
+| --- | --- |
+| ![Portada móvil](docs/screenshots/mobile-home.webp) | ![Portada escritorio](docs/screenshots/desktop-home.webp) |
+
+| Catálogo | Producto |
+| --- | --- |
+| ![Catálogo](docs/screenshots/mobile-catalogo.webp) | ![Producto](docs/screenshots/mobile-producto.webp) |
+
+## Qué incluye
+
+- Portada editorial con hornacina en arco, tipografía propia (Fraunces +
+  Hanken Grotesk, licencias SIL OFL en `assets/fonts/`), colores de tinta de
+  misal/marfil/oro viejo y movimiento sutil respetando `prefers-reduced-motion`.
+- Catálogo con búsqueda, filtro por categoría y orden; detalle de producto con
+  galería, variantes con stock, cantidad, historia, cuidados y relacionados.
+- Carrito persistido en `localStorage` con envío gratis, código de descuento
+  revalidado contra la API y checkout en pasos (contacto, envío, pago).
+- Pago con **Stripe Checkout** en producción o **modo sandbox** para demos;
+  confirmación de pedido y seguimiento público con número + correo.
+- Páginas de Historia, Contacto, Políticas (envíos, devoluciones, privacidad,
+  términos) y 404; boletín en el pie.
+- Estados de carga, error con reintento y vacíos; accesibilidad (skip link,
+  foco visible, labels, roles ARIA, contraste).
+
+## Cómo correrlo en local
+
+Requisitos: `ecommerce-core` (backend en `:3000` con MongoDB y seed de la
+tienda `homeritos-pingos`), Rust estable con target `wasm32-unknown-unknown`,
+`dx` 0.7.10 y `lld`.
+
+```sh
+# 1. Backend (ver README de ecommerce-core)
+cd ../ecommerce-core/backend
+SEED_ADMIN_EMAIL=admin@homeritos.mx SEED_ADMIN_PASSWORD=demo-1234 \
+  MONGODB_DB=ecommerce_core cargo run --bin seed
+MONGODB_DB=ecommerce_core cargo run
+
+# 2. Frontend en :8080
+cd ../../homeritos-pingos
+API_BASE=http://127.0.0.1:3000 dx serve --platform web --addr 127.0.0.1 --port 8080
+```
+
+`API_BASE` se fija al compilar (`option_env!("API_BASE")`, default
+`http://127.0.0.1:3000`). Todas las llamadas públicas mandan
+`X-Store: homeritos-pingos` y siguen el contrato
+[`../ecommerce-core/docs/API.md`](../ecommerce-core/docs/API.md).
+
+En NixOS sin toolchain de rustup en el PATH, el prefijo usado para compilar fue:
+
+```sh
+export PATH=/nix/store/f6w1m5xpz4xci9q3mm2ngbfqmqkkpkb6-lld-21.1.8/bin:/nix/store/c5md4pi40zp1zclh9rr9dhdj99sagpk4-wasm-bindgen-cli-0.2.127/bin:/nix/store/r5l3waivsxg5blb9dbns0r134iiyrf01-cargo-1.99.1/bin:/nix/store/ha0saq7jii2jnvfl38w79v0qy21chwgh-rustc-1.99.1/bin:$PATH
+```
+
+## Pruebas y build
+
+```sh
+cargo check --target wasm32-unknown-unknown
+dx build --platform web   # debug en target/dx/homeritos-pingos/debug/web/public
+```
+
+El servidor que publique el bundle debe hacer **fallback a `index.html`** para
+rutas del SPA (`/catalogo`, `/producto/:slug`, `/checkout/exito?...`). En
+producción usa `dx build --platform web --release` con `wasm-opt` (binaryen) y
+`API_BASE=https://api.tu-dominio.mx`; agrega el dominio del frontend a
+`ALLOWED_ORIGINS` del backend.
+
+## Contenido y placeholders
+
+- **Fotos reales del cliente:** `assets/img/cliente-*.webp` y `ceremonia-*`
+  provienen del Facebook de Homerito's Pingos (recortes de publicaciones suyas).
+- **Fotos de producto de referencia:** las que sirve `/media/...` en la demo
+  son fotos de stock (Unsplash) y una foto del cliente; se marcan como
+  «Fotografía de referencia» en la ficha. La dueña las reemplazará desde el
+  panel admin cuando entregue su catálogo definitivo.
+- **Logo:** `assets/img/logo.webp` y `mark.webp` salen del logo del cliente
+  (`~/Downloads/logo_homeritos.jpeg`), con fondo negro eliminado y
+  optimizado a WebP.
+- **Contacto:** el teléfono `+52 492 000 0000`, el WhatsApp `wa.me/5214920000000`
+  y el correo `hola@homeritospingos.mx` son **placeholders**; se editan en
+  Ajustes del panel admin. El Facebook real ya está enlazado.
+- **Textos legales:** políticas de envíos, devoluciones, privacidad y términos
+  son borradores editables desde el panel; deben revisarse con abogado/contador.
+
+## Backlog y decisiones
+
+El estado vivo y pendientes viven en **dotpm** (proyecto `💻 Netrun`, tarea
+`fq9tb7tmmxbj177s`), no en un `TODO.md`. Las decisiones durables y notas de
+negocio están en el vault de Obsidian.
 
 ## AI tooling
 
-This repository is worked with **OpenCode** (ODD for everyday work, subagents for exploration and review). Agent skills are installed globally, never vendored here. Durable decisions live in the Obsidian vault and the backlog lives in dotpm (project `💻 Netrun`, task `fq9tb7tmmxbj177s`).
-
-Commit convention: conventional commits, one imperative line under ~72 chars, one logical change per commit, no AI attribution.
+Repositorio trabajado con **OpenCode** (ODD, subagentes para explorar/revisar).
+Commits convencionales en español, sin atribución de IA.
 
 ## 📜 Project Licenses
 
-This repository uses a multi-license model to protect different types of assets:
-
-* **Source Code (`/src`, `/scripts`):** Licensed under **Apache 2.0** - See [`LICENSE-SOFTWARE`](LICENSE-SOFTWARE).
-* **Hardware Designs (`/hardware`, `/kicad`):** Licensed under **CERN-OHL-P v2** - See [`LICENSE-HARDWARE`](LICENSE-HARDWARE).
-* **Documentation & Media (`/docs`, LaTeX, Renders):** Licensed under **CC BY 4.0** - See [`LICENSE-MEDIA`](LICENSE-MEDIA).
+* **Source Code (`/src`, `/scripts`):** **Apache 2.0** — [`LICENSE-SOFTWARE`](LICENSE-SOFTWARE).
+* **Hardware Designs (`/hardware`, `/kicad`):** **CERN-OHL-P v2** — [`LICENSE-HARDWARE`](LICENSE-HARDWARE).
+* **Documentation & Media (`/docs`, LaTeX, Renders):** **CC BY 4.0** — [`LICENSE-MEDIA`](LICENSE-MEDIA).
+* Fuentes Fraunces y Hanken Grotesk bajo SIL Open Font License (`assets/fonts/OFL-*.txt`).

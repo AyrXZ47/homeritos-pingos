@@ -1,0 +1,9 @@
+[application]
+name = "homeritos-pingos"
+
+[web.app]
+title = "Homerito's Pingos — Ropones de bautizo hechos a mano"
+
+[web.watcher]
+reload_html = true
+watch_path = ["src", "assets"]
