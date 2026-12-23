@@ -108,6 +108,7 @@ fn Header() -> Element {
     );
     let en_historia = matches!(&ruta_actual, Route::Historia {});
     let en_contacto = matches!(&ruta_actual, Route::Contacto {});
+    let en_cuenta = matches!(&ruta_actual, Route::Cuenta {});
 
     // Bloquea el scroll del documento mientras el menú móvil está abierto.
     use_effect(move || {
@@ -130,6 +131,7 @@ fn Header() -> Element {
     let cerrar_menu_4 = move |_| menu_abierto.set(false);
     let cerrar_menu_5 = move |_| menu_abierto.set(false);
     let cerrar_menu_6 = move |_| menu_abierto.set(false);
+    let cerrar_menu_7 = move |_| menu_abierto.set(false);
 
     rsx! {
         div { class: "anuncio", role: "note", aria_label: "Aviso de la tienda",
@@ -170,6 +172,12 @@ fn Header() -> Element {
                         class: if en_contacto { "nav-enlace nav-enlace--activo" } else { "nav-enlace" },
                         aria_current: if en_contacto { "page" } else { "false" },
                         "Contacto"
+                    }
+                    Link {
+                        to: Route::Cuenta {},
+                        class: if en_cuenta { "nav-enlace nav-enlace--activo" } else { "nav-enlace" },
+                        aria_current: if en_cuenta { "page" } else { "false" },
+                        "Cuenta"
                     }
                 }
 
@@ -272,6 +280,7 @@ fn Header() -> Element {
                     Link { to: Route::Historia {}, class: "menu-enlace", onclick: cerrar_menu_3, "Historia" }
                     Link { to: Route::Contacto {}, class: "menu-enlace", onclick: cerrar_menu_4, "Contacto" }
                     Link { to: Route::Seguimiento {}, class: "menu-enlace", onclick: cerrar_menu_5, "Seguimiento de pedido" }
+                    Link { to: Route::Cuenta {}, class: "menu-enlace", onclick: cerrar_menu_7, "Cuenta PIGNUS ID" }
                     Link { to: Route::Politicas {}, class: "menu-enlace", onclick: cerrar_menu_6, "Políticas" }
                 }
                 div { class: "wrap menu-movil-pie",
@@ -407,6 +416,7 @@ fn Footer() -> Element {
                             li { Link { to: Route::Historia {}, "Historia" } }
                             li { Link { to: Route::Seguimiento {}, "Seguimiento de pedido" } }
                             li { Link { to: Route::Contacto {}, "Contacto" } }
+                            li { Link { to: Route::Cuenta {}, "Mi cuenta PIGNUS ID" } }
                             li { Link { to: Route::Politicas {}, "Políticas y envíos" } }
                         }
                     }

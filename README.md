@@ -32,10 +32,37 @@ de PIGNUS.
   revalidado contra la API y checkout en pasos (contacto, envío, pago).
 - Pago con **Stripe Checkout** en producción o **modo sandbox** para demos;
   confirmación de pedido y seguimiento público con número + correo.
+- Cuenta **PIGNUS ID** (`/cuenta`): registro con correo y teléfono, verificación
+  por códigos, login sin contraseña, perfil con verificaciones progresivas
+  (CURP e INE opcional) y checkout asociado al comprador cuando hay sesión.
 - Páginas de Historia, Contacto, Políticas (envíos, devoluciones, privacidad,
   términos) y 404; boletín en el pie.
 - Estados de carga, error con reintento y vacíos; accesibilidad (skip link,
   foco visible, labels, roles ARIA, contraste).
+
+## PIGNUS ID (cuenta de comprador)
+
+`/cuenta` implementa el flujo de identidad de PIGNUS sobre la API pública de
+la tienda (`/api/id/...`, siempre con `X-Store: homeritos-pingos`):
+
+- Registro (`POST /api/id/registro`), verificación de correo
+  (`/api/id/verificar-correo`) y teléfono (`/api/id/verificar-telefono`).
+- Login sin contraseña por código (`/api/id/login/solicitar` y
+  `/api/id/login/verificar`) y cierre de sesión (`/api/id/logout`).
+- Perfil (`GET /api/id/perfil`) con verificación de identidad por CURP
+  (`/api/id/verificar-identidad`) y subida opcional de INE frente/reverso en
+  base64 (`/api/id/verificar-ine`).
+- El token de sesión se guarda en `localStorage` como `pignus_id_token`; los
+  helpers viven en `src/api.rs` (`token_id_leer`, `token_id_guardar`,
+  `token_id_borrar`).
+- Si hay sesión, `POST /api/checkout` se envía con `Authorization: Bearer` para
+  asociar el pedido al comprador y el checkout prellena nombre/correo/teléfono
+  sin pisar datos ya escritos. Sin sesión, el checkout invitado sigue igual.
+- **Modo desarrollo del backend:** con `PIGNUS_ID_MOCK=1` el backend puede
+  devolver `codigo_dev` / `codigo_telefono_dev` en las respuestas. La UI los
+  muestra como ayuda discreta («Código de desarrollo», con botón para usarlo)
+  solo cuando vienen en la respuesta; en producción no existen y nunca se
+  muestran como si fueran códigos reales.
 
 ## Cómo correrlo en local
 

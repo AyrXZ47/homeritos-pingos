@@ -67,9 +67,9 @@ pub fn Checkout() -> Element {
     let cart = cart::use_cart();
     let nav = navigator();
 
-    let nombre = use_signal(String::new);
-    let correo = use_signal(String::new);
-    let telefono = use_signal(String::new);
+    let mut nombre = use_signal(String::new);
+    let mut correo = use_signal(String::new);
+    let mut telefono = use_signal(String::new);
     let calle = use_signal(String::new);
     let interior = use_signal(String::new);
     let ciudad = use_signal(String::new);
@@ -81,6 +81,31 @@ pub fn Checkout() -> Element {
     let mut errores = use_signal(Errores::default);
     let mut enviando = use_signal(|| false);
     let mut error_servidor = use_signal(String::new);
+    let mut perfil_id = use_signal(|| None::<api::PerfilId>);
+
+    // Si hay sesión PIGNUS ID, prellena contacto sin pisar lo que el usuario ya escribió.
+    use_effect(move || {
+        spawn(async move {
+            if api::token_id_leer().is_none() {
+                return;
+            }
+            if let Ok(respuesta) = api::obtener_perfil_id().await {
+                if let Some(datos) = respuesta.perfil {
+                    if nombre.peek().trim().is_empty() && !datos.nombre.trim().is_empty() {
+                        nombre.set(datos.nombre.clone());
+                    }
+                    if correo.peek().trim().is_empty() && !datos.correo.trim().is_empty() {
+                        correo.set(datos.correo.clone());
+                    }
+                    let tel = datos.telefono_txt();
+                    if telefono.peek().trim().is_empty() && tel != "Sin teléfono" {
+                        telefono.set(tel);
+                    }
+                    perfil_id.set(Some(datos));
+                }
+            }
+        });
+    });
 
     let items = cart.items.read().clone();
 
@@ -129,6 +154,7 @@ pub fn Checkout() -> Element {
     let enviando_actual = enviando();
     let items_resumen = items.clone();
     let error_servidor_actual = error_servidor();
+    let perfil_id_actual = perfil_id();
     let envio_txt = if !hay_metodos {
         "Por definir".to_string()
     } else if let Some(ref m) = metodo_obj {
@@ -305,6 +331,14 @@ pub fn Checkout() -> Element {
                 },
 
                 div { class: "checkout-form",
+                    if let Some(ref pid) = perfil_id_actual {
+                        div { class: "checkout-cuenta-nota", role: "status",
+                            span { "Estás comprando con tu PIGNUS ID de " }
+                            strong { "{pid.nombre}" }
+                            span { ". " }
+                            Link { to: Route::Cuenta {}, class: "enlace", "Ver mi cuenta" }
+                        }
+                    }
                     if !error_servidor_actual.is_empty() {
                         div { class: "alerta-error", role: "alert",
                             p { class: "alerta-error-titulo", "No pudimos crear tu pedido" }

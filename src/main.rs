@@ -15,7 +15,7 @@ use dioxus::prelude::*;
 use api::{BusquedaCtx, StoreCtx};
 use components::SiteLayout;
 use pages::{
-    Cart, Catalog, CatalogCategory, Checkout, Contacto, Exito, Historia, Home, NotFound,
+    Cart, Catalog, CatalogCategory, Checkout, Contacto, Cuenta, Exito, Historia, Home, NotFound,
     Politicas, Product, Seguimiento, Simulado,
 };
 
@@ -53,6 +53,8 @@ pub enum Route {
         Historia {},
         #[route("/contacto")]
         Contacto {},
+        #[route("/cuenta")]
+        Cuenta {},
         #[route("/politicas")]
         Politicas {},
         #[route("/:..segments")]

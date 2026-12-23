@@ -20,6 +20,13 @@ Este archivo solo debe crecer con lo que sea distinto de este repo.
   Logo procesado desde el JPEG del cliente (fondo negro eliminado).
 - Teléfono/WhatsApp/correo de la tienda son placeholders editables desde el panel
   Comercio de PIGNUS (Ajustes de tienda).
+- Cuenta PIGNUS ID en `/cuenta` (`src/pages/cuenta.rs`): registro/login con
+  códigos por correo y teléfono, perfil con nivel/verificaciones (CURP e INE
+  opcional) y logout. Cliente y modelos en `src/api.rs`; token en
+  `localStorage` (`pignus_id_token`, helpers `token_id_*`). `crear_checkout`
+  agrega `Authorization: Bearer` si hay sesión (invitado sigue funcionando).
+  Backend en modo dev: `PIGNUS_ID_MOCK=1` devuelve `codigo_dev` /
+  `codigo_telefono_dev`; la UI solo los muestra como ayuda discreta de pruebas.
 - Build/check: `cargo check --target wasm32-unknown-unknown`; `dx build --platform web`.
   En NixOS usar el PATH con `lld` y toolchain de Nix documentado en README.
 - El deploy estático necesita fallback SPA a `index.html`.

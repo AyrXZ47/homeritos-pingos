@@ -912,7 +912,12 @@ pub async fn validar_descuento(
 }
 
 pub async fn crear_checkout(payload: &CheckoutPayload) -> Result<CheckoutRespuesta, ApiError> {
-    post_json("/api/checkout", payload).await
+    let mut rb = peticion(reqwest::Method::POST, "/api/checkout").json(payload);
+    if let Some(token) = token_id_leer() {
+        rb = rb.bearer_auth(token);
+    }
+    let res = enviar(rb).await?;
+    respuesta_json(res).await
 }
 
 pub async fn pagar_sandbox(
@@ -945,6 +950,286 @@ pub async fn rastrear_pedido(order_number: &str, email: &str) -> Result<PedidoPu
 
 pub async fn suscribir_boletin(email: &str) -> Result<OkRespuesta, ApiError> {
     post_json("/api/newsletter", &serde_json::json!({ "email": email })).await
+}
+
+// ---------------------------------------------------------------------------
+// PIGNUS ID (identidad de comprador de la red PIGNUS)
+// ---------------------------------------------------------------------------
+
+const CLAVE_ID_TOKEN: &str = "pignus_id_token";
+
+/// Lee el token de PIGNUS ID guardado en `localStorage`.
+pub fn token_id_leer() -> Option<String> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let storage = web_sys::window()?.local_storage().ok()??;
+        storage
+            .get_item(CLAVE_ID_TOKEN)
+            .ok()
+            .flatten()
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        None
+    }
+}
+
+/// Guarda el token de PIGNUS ID en `localStorage`.
+pub fn token_id_guardar(token: &str) {
+    let token = token.trim();
+    if token.is_empty() {
+        return;
+    }
+    #[cfg(target_arch = "wasm32")]
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.set_item(CLAVE_ID_TOKEN, token);
+    }
+}
+
+/// Borra el token de PIGNUS ID de `localStorage`.
+pub fn token_id_borrar() {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.remove_item(CLAVE_ID_TOKEN);
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct PerfilId {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub nombre: String,
+    #[serde(default)]
+    pub correo: String,
+    #[serde(default)]
+    pub telefono: Option<String>,
+    #[serde(default)]
+    pub correo_verificado: bool,
+    #[serde(default)]
+    pub telefono_verificado: bool,
+    #[serde(default)]
+    pub curp: Option<String>,
+    #[serde(default)]
+    pub curp_verificada: bool,
+    #[serde(default)]
+    pub ine_verificada: bool,
+    #[serde(default)]
+    pub identidad_verificada: bool,
+    #[serde(default)]
+    pub nivel: String,
+    #[serde(default)]
+    pub consentimiento_red: bool,
+}
+
+impl PerfilId {
+    pub fn es_verificado(&self) -> bool {
+        self.nivel == "verificado" || self.identidad_verificada
+    }
+
+    pub fn telefono_txt(&self) -> String {
+        self.telefono
+            .clone()
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or_else(|| "Sin teléfono".to_string())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct RegistroIdRespuesta {
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub persona_id: Option<String>,
+    #[serde(default)]
+    pub correo: Option<String>,
+    #[serde(default)]
+    pub correo_enmascarado: Option<String>,
+    #[serde(default)]
+    pub requiere: Option<String>,
+    #[serde(default)]
+    pub mensaje: Option<String>,
+    #[serde(default)]
+    pub codigo_dev: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct SesionIdRespuesta {
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub token: String,
+    #[serde(default)]
+    pub perfil: Option<PerfilId>,
+    #[serde(default)]
+    pub telefono_otp_enviado: Option<bool>,
+    #[serde(default)]
+    pub codigo_telefono_dev: Option<String>,
+    #[serde(default)]
+    pub mensaje: Option<String>,
+    #[serde(default)]
+    pub correo_enmascarado: Option<String>,
+    #[serde(default)]
+    pub codigo_dev: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct SolicitudLoginIdRespuesta {
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub mensaje: Option<String>,
+    #[serde(default)]
+    pub correo_enmascarado: Option<String>,
+    #[serde(default)]
+    pub codigo_dev: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+pub struct PerfilIdRespuesta {
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub perfil: Option<PerfilId>,
+    #[serde(default)]
+    pub mensaje: Option<String>,
+}
+
+fn token_id_requerido() -> Result<String, ApiError> {
+    token_id_leer().ok_or_else(|| ApiError {
+        status: Some(401),
+        message: "Inicia sesión con tu PIGNUS ID para continuar.".to_string(),
+    })
+}
+
+async fn obtener_id(path: &str) -> Result<PerfilIdRespuesta, ApiError> {
+    let token = token_id_requerido()?;
+    let res = enviar(peticion(reqwest::Method::GET, path).bearer_auth(token)).await?;
+    respuesta_json(res).await
+}
+
+async fn post_id_autenticado<B: Serialize, T: DeserializeOwned>(
+    path: &str,
+    body: &B,
+) -> Result<T, ApiError> {
+    let token = token_id_requerido()?;
+    let res = enviar(
+        peticion(reqwest::Method::POST, path)
+            .bearer_auth(token)
+            .json(body),
+    )
+    .await?;
+    respuesta_json(res).await
+}
+
+pub async fn registrar_id(
+    nombre: &str,
+    correo: &str,
+    telefono: &str,
+    acepta_privacidad: bool,
+    acepta_red: bool,
+) -> Result<RegistroIdRespuesta, ApiError> {
+    post_json(
+        "/api/id/registro",
+        &serde_json::json!({
+            "nombre": nombre.trim(),
+            "correo": correo.trim(),
+            "telefono": telefono.trim(),
+            "acepta_privacidad": acepta_privacidad,
+            "acepta_red": acepta_red,
+            "tienda": STORE_SLUG,
+        }),
+    )
+    .await
+}
+
+pub async fn verificar_correo_id(
+    correo: &str,
+    codigo: &str,
+) -> Result<SesionIdRespuesta, ApiError> {
+    post_json(
+        "/api/id/verificar-correo",
+        &serde_json::json!({
+            "correo": correo.trim(),
+            "codigo": codigo.trim(),
+        }),
+    )
+    .await
+}
+
+pub async fn verificar_telefono_id(codigo: &str) -> Result<PerfilIdRespuesta, ApiError> {
+    post_id_autenticado(
+        "/api/id/verificar-telefono",
+        &serde_json::json!({ "codigo": codigo.trim() }),
+    )
+    .await
+}
+
+pub async fn solicitar_login_id(correo: &str) -> Result<SolicitudLoginIdRespuesta, ApiError> {
+    post_json(
+        "/api/id/login/solicitar",
+        &serde_json::json!({ "correo": correo.trim() }),
+    )
+    .await
+}
+
+pub async fn verificar_login_id(
+    correo: &str,
+    codigo: &str,
+) -> Result<SesionIdRespuesta, ApiError> {
+    post_json(
+        "/api/id/login/verificar",
+        &serde_json::json!({
+            "correo": correo.trim(),
+            "codigo": codigo.trim(),
+        }),
+    )
+    .await
+}
+
+pub async fn obtener_perfil_id() -> Result<PerfilIdRespuesta, ApiError> {
+    obtener_id("/api/id/perfil").await
+}
+
+pub async fn verificar_identidad_id(curp: &str) -> Result<PerfilIdRespuesta, ApiError> {
+    post_id_autenticado(
+        "/api/id/verificar-identidad",
+        &serde_json::json!({
+            "curp": curp.trim().to_uppercase(),
+            "acepta_verificacion": true,
+        }),
+    )
+    .await
+}
+
+pub async fn verificar_ine_id(
+    archivo_b64: &str,
+    mime: &str,
+    archivo_b64_reverso: &str,
+    mime_reverso: &str,
+) -> Result<PerfilIdRespuesta, ApiError> {
+    post_id_autenticado(
+        "/api/id/verificar-ine",
+        &serde_json::json!({
+            "archivo_b64": archivo_b64,
+            "mime": mime,
+            "archivo_b64_reverso": archivo_b64_reverso,
+            "mime_reverso": mime_reverso,
+            "consentimiento": true,
+        }),
+    )
+    .await
+}
+
+pub async fn cerrar_sesion_id() -> Result<OkRespuesta, ApiError> {
+    let token = token_id_requerido()?;
+    let res = enviar(
+        peticion(reqwest::Method::POST, "/api/id/logout").bearer_auth(token),
+    )
+    .await?;
+    respuesta_json(res).await
 }
 
 // ---------------------------------------------------------------------------
