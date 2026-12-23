@@ -1,7 +1,7 @@
-//! Cliente HTTP y modelos del contrato de ecommerce-core (`docs/API.md`).
+//! Cliente HTTP y modelos del contrato público de PIGNUS Comercio.
 //!
 //! Todas las llamadas públicas llevan `X-Store: homeritos-pingos`. La base se
-//! inyecta en build con `API_BASE`; por defecto apunta al backend local.
+//! inyecta en build con `API_BASE`; por defecto apunta al backend PIGNUS local.
 
 use std::sync::OnceLock;
 

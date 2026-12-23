@@ -1,7 +1,7 @@
 //! Homerito's Pingos — tienda Dioxus 0.7 (SPA WASM) para un atelier de
 //! ropones de bautizo en Loreto, Zacatecas.
 //!
-//! El backend es `ecommerce-core` (ver `docs/API.md`); la base se configura en
+//! El backend es PIGNUS V2 Comercio (ver `docs/COMERCIO.md` en PIGNUS); la base se configura en
 //! build con `API_BASE` y por defecto es `http://127.0.0.1:3000`.
 
 mod api;

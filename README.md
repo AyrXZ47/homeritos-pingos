@@ -5,8 +5,11 @@ bautizo, ropa de ceremonia y Niño Dios hecho a mano en Loreto, Zacatecas.
 
 El frontend es una SPA en **Dioxus 0.7 (Rust → WASM)** mobile-first. Toda la
 operación (catálogo, carrito, pedidos, Stripe, correos, panel admin) vive en
-[`ecommerce-core`](https://github.com/AyrXZ47/ecommerce-core), el núcleo
-reutilizable para los siguientes clientes.
+**PIGNUS V2**, el backend unificado de PIGNUS (`PIGNUS/backend`): la tienda se
+monta sobre la infraestructura multi-tenant de PIGNUS como PIGNUS Comercio, y
+la empresa administra sus pedidos y productos desde el panel de PIGNUS. Este
+repo conserva el diseño a medida de Homerito's Pingos y consume la API pública
+de PIGNUS.
 
 ## Vistas
 
@@ -36,26 +39,26 @@ reutilizable para los siguientes clientes.
 
 ## Cómo correrlo en local
 
-Requisitos: `ecommerce-core` (backend en `:3000` con MongoDB y seed de la
-tienda `homeritos-pingos`), Rust estable con target `wasm32-unknown-unknown`,
-`dx` 0.7.10 y `lld`.
+Requisitos: **PIGNUS backend** (en `~/workspaces/PIGNUS/PIGNUS/backend`, en
+`:3000` con MongoDB y la tienda `homeritos-pingos` sembrada), Rust estable con
+target `wasm32-unknown-unknown`, `dx` 0.7.10 y `lld`.
 
 ```sh
-# 1. Backend (ver README de ecommerce-core)
-cd ../ecommerce-core/backend
-SEED_ADMIN_EMAIL=admin@homeritos.mx SEED_ADMIN_PASSWORD=demo-1234 \
-  MONGODB_DB=ecommerce_core cargo run --bin seed
-MONGODB_DB=ecommerce_core cargo run
+# 1. Backend PIGNUS V2 (ver README de PIGNUS)
+cd ~/workspaces/PIGNUS/PIGNUS/backend
+# Sembrar la tienda homeritos-pingos en la base pymza (ver docs/COMERCIO.md)
+MONGODB_DB=pymza cargo run --bin seed 2>/dev/null || true
+cargo run
 
-# 2. Frontend en :8080
-cd ../../homeritos-pingos
+# 2. Frontend en :8080 (consume la API pública de PIGNUS)
+cd ~/workspaces/Business/homeritos-pingos
 API_BASE=http://127.0.0.1:3000 dx serve --platform web --addr 127.0.0.1 --port 8080
 ```
 
 `API_BASE` se fija al compilar (`option_env!("API_BASE")`, default
 `http://127.0.0.1:3000`). Todas las llamadas públicas mandan
-`X-Store: homeritos-pingos` y siguen el contrato
-[`../ecommerce-core/docs/API.md`](../ecommerce-core/docs/API.md).
+`X-Store: homeritos-pingos` y siguen el contrato de la API pública de PIGNUS
+(`PIGNUS/docs/COMERCIO.md` / `PIGNUS/docs/API.md`).
 
 En NixOS sin toolchain de rustup en el PATH, el prefijo usado para compilar fue:
 
@@ -106,7 +109,6 @@ Commits convencionales en español, sin atribución de IA.
 
 ## 📜 Project Licenses
 
-* **Source Code (`/src`, `/scripts`):** **Apache 2.0** — [`LICENSE-SOFTWARE`](LICENSE-SOFTWARE).
-* **Hardware Designs (`/hardware`, `/kicad`):** **CERN-OHL-P v2** — [`LICENSE-HARDWARE`](LICENSE-HARDWARE).
-* **Documentation & Media (`/docs`, LaTeX, Renders):** **CC BY 4.0** — [`LICENSE-MEDIA`](LICENSE-MEDIA).
-* Fuentes Fraunces y Hanken Grotesk bajo SIL Open Font License (`assets/fonts/OFL-*.txt`).
+Todo el contenido de este repositorio (código fuente, documentación, medios y
+diseños) se distribuye bajo **Apache License 2.0** — ver [`LICENSE-SOFTWARE`](LICENSE-SOFTWARE)
+y [`LICENSE`](LICENSE).
